@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 /**
  * Campos de artigo compartilhados por Posts e Cases no painel (S10 — épico
  * seo-tecnico-2026-10): contador de caracteres, prévia no Google, editor de FAQ e
@@ -35,6 +37,115 @@ export function SerpPreview({ title, slug, desc, section = 'blog' }: { title: st
       <p className="text-[12px]" style={{ color: 'hsl(140 40% 62%)' }}>{url}</p>
       <p className="text-[15px] leading-snug" style={{ color: 'hsl(214 90% 74%)' }}>{t}</p>
       <p className="text-[12px] leading-snug mt-0.5" style={{ color: 'hsl(0 0% 91% / 0.55)' }}>{d}</p>
+    </div>
+  )
+}
+
+/**
+ * Title e meta descrição do Google, SEM digitar duas vezes (pedido do Ferraz, 26/11/2026).
+ *
+ * Por padrão o Google usa o título e o resumo do card já preenchidos acima — os dois
+ * campos ficam recolhidos e nada precisa ser repetido. Só quem quer um texto diferente
+ * para a busca abre "Personalizar". Vazio continua significando "usa o do artigo"
+ * (mesma regra do site em /blog/[slug] e /cases/[slug]).
+ */
+export function SeoOverrideFields({
+  metaTitle,
+  metaDescription,
+  fallbackTitle,
+  fallbackDesc,
+  onChange,
+  entity = 'artigo',
+}: {
+  metaTitle: string
+  metaDescription: string
+  fallbackTitle: string
+  fallbackDesc: string
+  onChange: (patch: { meta_title?: string; meta_description?: string }) => void
+  entity?: 'artigo' | 'case'
+}) {
+  // Abre sozinho quando o conteúdo já tem um texto próprio salvo.
+  const [open, setOpen] = useState(() => !!(metaTitle?.trim() || metaDescription?.trim()))
+  const fieldStyle = { background: 'hsl(197 100% 10%)', border: '1px solid hsl(158 92% 70% / 0.12)', color: 'hsl(0 0% 91%)', outline: 'none' } as const
+  const titleLen = (fallbackTitle || '').length
+  const descLen = (fallbackDesc || '').length
+
+  if (!open) {
+    const longos = [
+      titleLen > 60 ? `o título tem ${titleLen} caracteres (ideal até 60)` : '',
+      descLen > 155 ? `o resumo tem ${descLen} caracteres (ideal até 155)` : '',
+    ].filter(Boolean)
+    return (
+      <div className="rounded-lg p-3" style={{ background: 'hsl(158 92% 70% / 0.05)', border: '1px solid hsl(158 92% 70% / 0.14)' }}>
+        <p className="text-[12px] leading-relaxed" style={{ color: 'hsl(0 0% 91% / 0.75)' }}>
+          Automático: o Google usa o <strong>título</strong> e o <strong>resumo do card</strong> que você já preencheu acima. Não precisa digitar de novo.
+        </p>
+        {longos.length > 0 && (
+          <p className="mt-1.5 text-[11px] leading-relaxed" style={{ color: 'hsl(45 95% 75%)' }}>
+            Atenção: {longos.join(' e ')} — o Google pode cortar. Se quiser, personalize uma versão mais curta só para a busca.
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-2 text-[12px] font-medium underline underline-offset-2"
+          style={{ color: 'hsl(158 92% 70%)' }}
+        >
+          Personalizar o texto do Google (opcional)
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[11px] leading-relaxed" style={{ color: 'hsl(0 0% 91% / 0.5)' }}>
+          Opcional. Preencha só o que quiser diferente do {entity}; o que ficar vazio usa o título / resumo do card.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            onChange({ meta_title: '', meta_description: '' })
+            setOpen(false)
+          }}
+          className="shrink-0 text-[11px] font-medium underline underline-offset-2"
+          style={{ color: 'hsl(158 92% 70%)' }}
+        >
+          Voltar ao automático
+        </button>
+      </div>
+      <div className="space-y-1.5">
+        <label className="font-mono text-[10px] uppercase tracking-[0.18em] text-dim-2 block">Title (opcional)</label>
+        <input
+          className="w-full h-10 px-3 rounded-lg text-[13px]"
+          style={fieldStyle}
+          value={metaTitle}
+          onChange={(e) => onChange({ meta_title: e.target.value })}
+          placeholder={fallbackTitle || `Título do ${entity}`}
+        />
+        {metaTitle ? (
+          <CharCount value={metaTitle} max={60} />
+        ) : (
+          <p className="text-[11px] text-dim">Vazio = usa o título do {entity} (mostrado em cinza).</p>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        <label className="font-mono text-[10px] uppercase tracking-[0.18em] text-dim-2 block">Meta descrição (opcional)</label>
+        <textarea
+          rows={2}
+          className="w-full px-3 py-2.5 rounded-lg text-[13px] resize-none"
+          style={fieldStyle}
+          value={metaDescription}
+          onChange={(e) => onChange({ meta_description: e.target.value })}
+          placeholder={fallbackDesc || 'Resumo do card'}
+        />
+        {metaDescription ? (
+          <CharCount value={metaDescription} max={155} />
+        ) : (
+          <p className="text-[11px] text-dim">Vazio = usa o resumo do card (mostrado em cinza).</p>
+        )}
+      </div>
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { Plus, Trash2, X, FileText, ExternalLink } from 'lucide-react'
 import { PageHeader, GlassCard, StatusBadge, EmptyState, Field } from '@/components/painel/ui'
 import ImageInput from '@/components/painel/ImageInput'
 import RichTextEditor from '@/components/painel/RichTextEditor'
-import { CharCount, SerpPreview, FaqEditor, validateArticle, type FaqItem } from '@/components/painel/article-fields'
+import { SeoOverrideFields, SerpPreview, FaqEditor, validateArticle, type FaqItem } from '@/components/painel/article-fields'
 import { lexicalToHtml } from '@/lib/rich-text'
 import { createPost, updatePost, deletePost, quickUpdatePost } from '@/lib/actions/posts-actions'
 import QuickEdit from '@/components/painel/QuickEdit'
@@ -457,7 +457,7 @@ export default function PostsClient({
             </div>
 
             <div className="space-y-4">
-              <Field label="Título do artigo" hint="É o H1 da página. O título que vai para o Google fica na seção de SEO abaixo.">
+              <Field label="Título do artigo" hint="É o H1 da página e também o título no Google — não precisa repetir na seção de SEO.">
                 <input
                   className="w-full h-10 px-3 rounded-lg text-[13px]"
                   style={{ background: 'hsl(197 100% 10%)', border: '1px solid hsl(158 92% 70% / 0.12)', color: 'hsl(0 0% 91%)', outline: 'none' }}
@@ -482,7 +482,7 @@ export default function PostsClient({
                 )}
               </Field>
 
-              <Field label="Resumo do card" hint="Aparece abaixo do título no artigo e nos cards do blog. Não é a meta descrição.">
+              <Field label="Resumo do card" hint="Aparece abaixo do título no artigo e nos cards do blog. O Google também usa este texto como descrição — não precisa repetir na seção de SEO.">
                 <textarea
                   rows={3}
                   className="w-full px-3 py-2.5 rounded-lg text-[13px] resize-none"
@@ -593,27 +593,13 @@ export default function PostsClient({
               <div className="pt-2" style={{ borderTop: '1px solid hsl(0 0% 100% / 0.06)' }}>
                 <p className="font-mono text-[9px] uppercase tracking-[0.22em] mb-3" style={{ color: 'hsl(158 92% 70% / 0.7)' }}>SEO — como aparece no Google</p>
                 <div className="space-y-4">
-                  <Field label="Title" hint="Sai na tag <title> da página. Vazio = usa o título do artigo. Até 60 caracteres.">
-                    <input
-                      className="w-full h-10 px-3 rounded-lg text-[13px]"
-                  style={{ background: 'hsl(197 100% 10%)', border: '1px solid hsl(158 92% 70% / 0.12)', color: 'hsl(0 0% 91%)', outline: 'none' }}
-                      value={form.meta_title}
-                      onChange={e => setForm(f => ({ ...f, meta_title: e.target.value }))}
-                      placeholder="Como aparece no título do Google"
-                    />
-                    <CharCount value={form.meta_title || form.title} max={60} />
-                  </Field>
-                  <Field label="Meta descrição" hint="Texto abaixo do título no Google. Vazio = usa o resumo do card. Até 155 caracteres.">
-                    <textarea
-                      rows={2}
-                      className="w-full px-3 py-2.5 rounded-lg text-[13px] resize-none"
-                      style={{ background: 'hsl(197 100% 10%)', border: '1px solid hsl(158 92% 70% / 0.12)', color: 'hsl(0 0% 91%)', outline: 'none' }}
-                      value={form.meta_description}
-                      onChange={e => setForm(f => ({ ...f, meta_description: e.target.value }))}
-                      placeholder="Como aparece o resumo no Google"
-                    />
-                    <CharCount value={form.meta_description || form.excerpt} max={155} />
-                  </Field>
+                  <SeoOverrideFields
+                    metaTitle={form.meta_title}
+                    metaDescription={form.meta_description}
+                    fallbackTitle={form.title}
+                    fallbackDesc={form.excerpt}
+                    onChange={(patch) => setForm(f => ({ ...f, ...patch }))}
+                  />
                   <div className="grid grid-cols-2 gap-4">
                     <Field label="Categoria" hint="Define a página /blog/categoria/… e os relacionados.">
                       <select

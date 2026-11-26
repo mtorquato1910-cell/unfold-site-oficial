@@ -5,7 +5,7 @@ import { Plus, Pencil, Trash2, X, Star } from 'lucide-react'
 import { PageHeader, GlassCard, StatusBadge, EmptyState, Field, MintButton } from '@/components/painel/ui'
 import ImageInput from '@/components/painel/ImageInput'
 import RichTextEditor from '@/components/painel/RichTextEditor'
-import { CharCount, SerpPreview, FaqEditor, validateArticle, type FaqItem } from '@/components/painel/article-fields'
+import { SeoOverrideFields, SerpPreview, FaqEditor, validateArticle, type FaqItem } from '@/components/painel/article-fields'
 import { createCase, updateCase, deleteCase, quickUpdateCase } from '@/lib/actions/cases-actions'
 import QuickEdit from '@/components/painel/QuickEdit'
 import { fromBrtInput, toBrtInput } from '@/lib/content-date'
@@ -250,7 +250,7 @@ export default function CasesClient({ initialCases }: { initialCases: Case[] }) 
             </div>
 
             <div className="space-y-4">
-              <Field label="Título do case" hint="É o H1 da página. O título que vai para o Google fica na seção de SEO.">
+              <Field label="Título do case" hint="É o H1 da página e também o título no Google — não precisa repetir na seção de SEO.">
                 <input className="input-mint" value={form.title} onChange={(e) => handleTitleChange(e.target.value)} placeholder="Como a Acme cresceu 3x" />
               </Field>
 
@@ -284,7 +284,7 @@ export default function CasesClient({ initialCases }: { initialCases: Case[] }) 
                 </Field>
               </div>
 
-              <Field label="Resumo do card" hint="Uma ou duas frases: aparece no card da listagem e da home. Não é a meta descrição.">
+              <Field label="Resumo do card" hint="Uma ou duas frases: aparece no card da listagem e da home. O Google também usa este texto como descrição — não precisa repetir na seção de SEO.">
                 <textarea
                   rows={2}
                   className="w-full px-3 py-2 rounded-lg text-[13px] resize-none"
@@ -350,20 +350,14 @@ export default function CasesClient({ initialCases }: { initialCases: Case[] }) 
                   SEO — como aparece no Google
                 </p>
                 <div className="space-y-4">
-                  <Field label="Title" hint="Sai na tag <title> da página. Vazio = usa o título do case. Até 60 caracteres.">
-                    <input className="input-mint" value={form.meta_title} onChange={(e) => setForm((f) => ({ ...f, meta_title: e.target.value }))} />
-                    <CharCount value={form.meta_title || form.title} max={60} />
-                  </Field>
-                  <Field label="Meta descrição" hint="Texto abaixo do título no Google. Vazio = usa o resumo. Até 155 caracteres.">
-                    <textarea
-                      rows={2}
-                      className="w-full px-3 py-2 rounded-lg text-[13px] resize-none"
-                      style={fieldStyle}
-                      value={form.meta_description}
-                      onChange={(e) => setForm((f) => ({ ...f, meta_description: e.target.value }))}
-                    />
-                    <CharCount value={form.meta_description || form.excerpt} max={155} />
-                  </Field>
+                  <SeoOverrideFields
+                    entity="case"
+                    metaTitle={form.meta_title}
+                    metaDescription={form.meta_description}
+                    fallbackTitle={form.title}
+                    fallbackDesc={form.excerpt}
+                    onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+                  />
                   <SerpPreview section="cases" title={form.meta_title || form.title} slug={form.slug} desc={form.meta_description || form.excerpt} />
                 </div>
               </div>
